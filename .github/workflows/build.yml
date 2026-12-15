@@ -45,6 +45,18 @@ jobs:
           name: screenshots
           path: shots/
 
+      - name: 화면 미리보기를 ci-screenshots 브랜치에 올리기 (수동 실행일 때)
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ci-screenshots
+          git rm -rf --cached . | Out-Null
+          git add -f shots/*.png
+          git commit -m "화면 미리보기 ($env:GITHUB_SHA)"
+          git push -f origin ci-screenshots
+
       - name: 릴리스 올리기 (태그일 때)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
