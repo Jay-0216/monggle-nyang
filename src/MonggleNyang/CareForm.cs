@@ -389,12 +389,13 @@ namespace MonggleNyang
         }
 
         /// <summary>코인 아이콘 + 가격이 들어간 버튼.</summary>
-        Btn PriceButton(Rectangle r, int price, Action click, bool enabled, string hintText)
+        Btn PriceButton(Rectangle r, int price, Action click, bool enabled, string hintText, string label = null)
         {
-            var b = Button(r, "     " + price, Lemon, click, enabled, hintText);
-            int w = TextW("     " + price);
+            string pre = label == null ? "" : label + " ";
+            var b = Button(r, pre + "     " + price, Lemon, click, enabled, hintText);
+            int w = TextW(pre + "     " + price);
             bool press = enabled && r.Contains(mouse) && mouseDown;
-            Coin(r.X + (r.Width - w) / 2 - 1, r.Y + (press ? 6 : 4) + (r.Height - 14) / 2 - 1);
+            Coin(r.X + (r.Width - w) / 2 + TextW(pre) + 1, r.Y + (press ? 6 : 4) + (r.Height - 14) / 2 - 1);
             return b;
         }
 
@@ -540,9 +541,9 @@ namespace MonggleNyang
                 RoundFill(on ? FrameC : Soft, r, 2);
                 RoundFill(on ? colors[i] : Light(colors[i], 30), new Rectangle(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 2);
                 if (on) Fill(Color.FromArgb(150, 255, 255, 255), r.X + 3, r.Y + 2, r.Width - 6, 1);
-                int tw = TextW(names[i]) + 11;
-                Icon1(icons[i], r.X + (w - tw) / 2, r.Y + (on ? 8 : 7));
-                Text1(names[i], r.X + (w - tw) / 2 + 11, r.Y + 6, on ? Ink : Ink2);
+                int tw = TextW(names[i]) + 13;
+                Icon1(icons[i], r.X + (w - tw) / 2, r.Y + 7);
+                Text1(names[i], r.X + (w - tw) / 2 + 13, r.Y + 6, on ? Ink : Ink2);
                 int idx = i;
                 btns.Add(new Btn { R = new Rectangle(x, 49, w, TOP - 49), Click = () => ShowTab(idx) });
                 x += w + 5;
@@ -650,11 +651,9 @@ namespace MonggleNyang
             int bw = (w - 8) / 3;
             Section("밥 주기", IcoFish, x + 2, by);
             by += 15;
-            Button(new Rectangle(x, by, bw, 24), "사료", Lemon, () => game.Feed("kibble"), true, "사료 (무료): 포만감 +25");
-            PriceButton(new Rectangle(x + bw + 4, by, bw, 24), 5, () => game.Feed("fish"), game.Coins >= 5, "생선 (5코인): 포만감 +45, 기분 +5");
-            PriceButton(new Rectangle(x + 2 * (bw + 4), by, bw, 24), 8, () => game.Feed("churu"), game.Coins >= 8, "츄르 (8코인): 포만감 +30, 기분 +20");
-            Text1("생선", x + bw + 4 + bw - 26, by - 13, Ink2);
-            Text1("츄르", x + 2 * (bw + 4) + bw - 26, by - 13, Ink2);
+            Button(new Rectangle(x, by, bw, 24), "사료 무료", Lemon, () => game.Feed("kibble"), true, "사료 (무료): 포만감 +25");
+            PriceButton(new Rectangle(x + bw + 4, by, bw, 24), 5, () => game.Feed("fish"), game.Coins >= 5, "생선 (5코인): 포만감 +45, 기분 +5", "생선");
+            PriceButton(new Rectangle(x + 2 * (bw + 4), by, bw, 24), 8, () => game.Feed("churu"), game.Coins >= 8, "츄르 (8코인): 포만감 +30, 기분 +20", "츄르");
             by += 32;
             int hw = (w - 4) / 2;
             Section("놀아주기", IcoYarn, x + 2, by);
@@ -687,7 +686,7 @@ namespace MonggleNyang
                 Fill(Color.FromArgb(140, 255, 255, 255), bar.X + 3, bar.Y + 3, Math.Max(0, fill - 2), 1);
             }
             string n = ((int)Math.Round(v)).ToString();
-            Text1(n, bar.Right - TextW(n) - 5, bar.Y + 2, Ink);
+            TextOutlined(n, bar.Right - TextW(n) - 5, bar.Y + 2, Ink, White);
         }
 
         // ---------------- 옷장 ----------------
