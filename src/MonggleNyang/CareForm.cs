@@ -325,7 +325,7 @@ namespace MonggleNyang
                 int idx = i;
                 bool hover = r.Contains(mouse);
                 Pixel.Box(G, new Rectangle(r.X, r.Y + (on ? 0 : 2), r.Width, r.Height + (on ? 2 : 0)), on ? Color.White : hover ? Lilac : Gray, Ink, 1);
-                TextC(names[i], new Rectangle(r.X, r.Y + (on ? 1 : 3), r.Width, r.Height), on ? Ink : Ink2);
+                TextC(names[i], new Rectangle(r.X, r.Y + (on ? -1 : 1), r.Width, r.Height), on ? Ink : Ink2);
                 btns.Add(new Btn { R = r, Click = () => ShowTab(idx) });
                 x += w + 6;
             }
@@ -442,7 +442,7 @@ namespace MonggleNyang
                 int idx = i;
                 Button(new Rectangle(8 + i * 58, y, 54, 18), f[i], shopFilter == i ? Pink : Color.White, () => { shopFilter = idx; scroll[1] = 0; });
             }
-            Text1("코인으로 사고, 눌러서 입고 벗어요", 250, y + 4, Ink2);
+            Text1("코인으로 사서 입어요", 300, y + 4, Ink2);
             y += 26;
             int col = 0, x0 = 8, cw = 98, ch = 120, gap = 4;
             string[] slots = { null, "head", "face", "neck" };
@@ -571,7 +571,7 @@ namespace MonggleNyang
             G.Restore(st);
             Text1("내 펫 공유하기", box.X + 70, box.Y + 8, Ink);
             bool logged = game.GitHubTokenProtected != "";
-            Text1(logged ? "GitHub: " + game.GitHubLogin : "처음 한 번만 GitHub 로그인이 필요해요", box.X + 70, box.Y + 22, Ink2);
+            Text1(logged ? "GitHub: " + game.GitHubLogin : "처음 한 번만 로그인하면 돼요", box.X + 70, box.Y + 22, Ink2);
             Text1("한마디", box.X + 70, box.Y + 48, Ink);
             msgRect = new Rectangle(box.X + 108, box.Y + 44, 160, 18);
             Pixel.Box(G, new Rectangle(msgRect.X - 1, msgRect.Y - 1, msgRect.Width + 2, msgRect.Height + 2), Color.White, Ink, 1);
@@ -837,7 +837,7 @@ namespace MonggleNyang
 
         void Row(ref int y, string label)
         {
-            Text1(label, 12, y + 4, Ink);
+            Text1(label, 12, y + 13, Ink);
             using (var b = new SolidBrush(Color.FromArgb(240, 226, 214))) G.FillRectangle(b, 8, y + 24, 400, 1);
             y += 30;
         }
