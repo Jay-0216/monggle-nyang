@@ -1,0 +1,12 @@
+{
+  "id": "monggle-sample-haru",
+  "name": "하루",
+  "owner": "monggle-nyang",
+  "message": "마법 쓰는 까망냥이에요",
+  "species": "cat",
+  "breed": "black",
+  "outfit": { "head": "wizard", "face": "", "neck": "" },
+  "created": "2026-12-15",
+  "app": "monggle-nyang",
+  "version": 1
+}

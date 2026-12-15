@@ -1,0 +1,12 @@
+{
+  "id": "monggle-sample-boree",
+  "name": "보리",
+  "owner": "monggle-nyang",
+  "message": "삼색냥 보리예요. 꽃을 좋아해요!",
+  "species": "cat",
+  "breed": "calico",
+  "outfit": { "head": "flower", "face": "", "neck": "bell" },
+  "created": "2026-12-15",
+  "app": "monggle-nyang",
+  "version": 1
+}

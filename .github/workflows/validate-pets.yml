@@ -1,0 +1,27 @@
+name: 펫 공유 확인
+
+# 공유된 펫 파일(pets/*.json)이 올바른지 확인만 해요. 코드는 실행하지 않아요.
+on:
+  pull_request:
+    paths: ['pets/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 바뀐 파일이 pets 폴더 안의 json뿐인지 확인
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD > changed.txt
+          cat changed.txt
+          if grep -v -E '^pets/[A-Za-z0-9._-]+\.json$' changed.txt; then
+            echo "::error::펫 공유는 pets/*.json 파일만 바꿀 수 있어요."
+            exit 1
+          fi
+      - name: 펫 파일 형식 확인
+        run: python3 tools/validate_pets.py $(cat changed.txt)

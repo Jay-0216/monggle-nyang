@@ -1,0 +1,62 @@
+name: 빌드
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths-ignore: ['pets/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 빌드
+        run: dotnet build src/MonggleNyang/MonggleNyang.csproj -c Release
+
+      - name: 화면 미리보기 만들기
+        shell: pwsh
+        run: |
+          $exe = "src/MonggleNyang/bin/Release/net48/MonggleNyang.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--shots", "$PWD/shots" -PassThru -Wait
+          Get-ChildItem shots
+
+      - name: 배포 파일 묶기
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item src/MonggleNyang/bin/Release/net48/MonggleNyang.exe dist/
+          Copy-Item src/MonggleNyang/bin/Release/net48/MonggleNyang.exe.config dist/
+          Compress-Archive -Path dist/* -DestinationPath MonggleNyang.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MonggleNyang
+          path: dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
+
+      - name: 릴리스 올리기 (태그일 때)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 몽글냥 ${{ github.ref_name }}
+          files: |
+            MonggleNyang.zip
+            dist/MonggleNyang.exe
+          body: |
+            ## 설치
+            1. 아래 `MonggleNyang.zip`을 받아 원하는 폴더에 풀어요.
+            2. `MonggleNyang.exe`를 실행하면 바탕화면에 고양이가 나타나요!
+            3. 다음부터는 컴퓨터를 켜면 자동으로 나와요. (설정에서 끌 수 있어요)
+
+            처음 실행할 때 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 눌러 주세요.

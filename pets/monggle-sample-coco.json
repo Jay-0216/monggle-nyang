@@ -1,0 +1,12 @@
+{
+  "id": "monggle-sample-coco",
+  "name": "코코",
+  "owner": "monggle-nyang",
+  "message": "턱시도 입은 멋쟁이 코코다옹",
+  "species": "cat",
+  "breed": "tuxedo",
+  "outfit": { "head": "", "face": "", "neck": "bowtie" },
+  "created": "2026-12-15",
+  "app": "monggle-nyang",
+  "version": 1
+}
