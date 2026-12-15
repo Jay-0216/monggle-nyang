@@ -52,7 +52,7 @@ namespace MonggleNyang
 
         // 말풍선
         string bubble = "";
-        int bubbleTicks;
+        int bubbleTicks, bubbleAge;
         bool bubbleCoin;
 
         readonly List<Particle> parts = new List<Particle>();
@@ -234,7 +234,8 @@ namespace MonggleNyang
         {
             bubble = text;
             bubbleCoin = coin;
-            bubbleTicks = 30 + text.Length * 4;
+            bubbleAge = 0;
+            bubbleTicks = 36 + text.Length * 4;
         }
 
         /// <summary>알림이 오면 귀 쫑긋!</summary>
@@ -346,7 +347,7 @@ namespace MonggleNyang
                     Say(new[] { "야옹!", "냐앙~", "먀!", "냥냥!", "미야옹~" }[rnd.Next(5)], false);
                     break;
                 case "jump":
-                    Go(St.React, 26); vy = -9 * S / 3.0 - 4; standOn = IntPtr.Zero; Sound.Play("jump"); Emit(Fx.Heart, 1);
+                    Go(St.React, 26); vy = JumpV(SW * 0.7); Sound.Play("jump"); Emit(Fx.Heart, 1);
                     break;
                 case "purr":
                     Go(St.React, 45); Emit(Fx.Note, 2); Sound.Play("purr");
@@ -454,7 +455,7 @@ namespace MonggleNyang
                             {
                                 // 창 끝에서 뛰어내리기!
                                 px += left ? -SW * 0.3 : SW * 0.3;
-                                vx = left ? -3 : 3; vy = -6;
+                                vx = left ? -4 : 4; vy = JumpV(SW * 0.25);
                                 Sound.Play("jump");
                                 Fall();
                             }
@@ -497,7 +498,7 @@ namespace MonggleNyang
                             ballX = px + (rnd.Next(2) == 0 ? -1 : 1) * SW * (0.6 + rnd.NextDouble() * 0.5);
                             ballX = Math.Max(lo, Math.Min(hi, ballX));
                             ballBounce = 8;
-                            if (vy == 0 && rnd.Next(2) == 0) vy = -6;
+                            if (vy == 0 && rnd.Next(2) == 0) vy = JumpV(SW * 0.35);
                             Sound.Play("pop");
                             Emit(Fx.Heart, 1);
                         }
@@ -506,7 +507,7 @@ namespace MonggleNyang
                     }
                     break;
                 case St.Rod:
-                    if (stTicks % 22 == 0) { vy = -8 * S / 3.0 - 3; Sound.Play("jump"); }
+                    if (stTicks % 22 == 0) { vy = JumpV(SW * 0.8); Sound.Play("jump"); }
                     if (stTicks % 22 == 11) left = !left;
                     if (stTicks > stLen) { Go(St.Sit, 50); Say("잡았다옹!", false); Emit(Fx.Heart, 3); }
                     break;
@@ -537,7 +538,7 @@ namespace MonggleNyang
             }
 
             if (blink > 0) blink--; else if (rnd.Next(70) == 0) blink = 3;
-            if (bubbleTicks > 0) bubbleTicks--;
+            if (bubbleTicks > 0) { bubbleTicks--; bubbleAge++; }
             StepParticles();
             Place();
 
@@ -567,9 +568,15 @@ namespace MonggleNyang
             Go(St.Fall, 0);
         }
 
+        // 중력 (화면 픽셀/틱²). 떨어질 때는 빠르게, 제자리 점프는 통통 튀게.
+        const double FallG = 11, FallMax = 120, JumpG = 4;
+
+        /// <summary>높이 h만큼 뛰어오르는 처음 속도.</summary>
+        static double JumpV(double h) { return -Math.Sqrt(2 * JumpG * h); }
+
         void StepJump()
         {
-            vy += 1.2 * S / 3.0;
+            vy += JumpG;
             double ny = py + vy;
             double ground = standOn != IntPtr.Zero ? standRect.Top : Screen.FromPoint(new Point((int)px, (int)py - 10)).WorkingArea.Bottom;
             if (ny >= ground) { py = ground; vy = 0; }
@@ -578,8 +585,8 @@ namespace MonggleNyang
 
         void StepFall(Rectangle wa)
         {
-            vy += 1.3 * S / 3.0;
-            if (vy > 40) vy = 40;
+            vy += vy < 0 ? JumpG : FallG;
+            if (vy > FallMax) vy = FallMax;
             px += vx;
             vx *= 0.97;
             // 화면 양옆에서 튕겨요
@@ -605,7 +612,7 @@ namespace MonggleNyang
             }
             if (ny >= landY)
             {
-                bool hard = vy > 18;
+                bool hard = vy > 70;
                 py = landY;
                 vy = 0; vx = 0;
                 standOn = landOn;
@@ -748,7 +755,7 @@ namespace MonggleNyang
             {
                 int h = (int)f.Pose * 7 + (int)f.Eyes * 131 + (int)f.Ears * 1031 + (int)f.Mouth * 7919 + f.Leg * 31 + f.Tail * 17;
                 h = h * 31 + (left ? 1 : 0) + (f.Bowl ? 2 : 0);
-                h = h * 31 + (bubbleTicks > 0 ? bubble.GetHashCode() : 0);
+                h = h * 31 + (bubbleTicks > 0 ? bubble.GetHashCode() + Math.Min(bubbleAge, 60) : 0);
                 return h == 0 ? 1 : h;
             }
         }
@@ -828,32 +835,84 @@ namespace MonggleNyang
 
         static readonly string[] Crumb = { "y" };
 
+        // 말풍선 색
+        static readonly Color BubFill = Color.FromArgb(255, 244, 248);
+        static readonly Color BubLine = Color.FromArgb(196, 98, 138);
+        static readonly Color BubShade = Color.FromArgb(255, 210, 226);
+        static readonly Color BubText = Color.FromArgb(122, 58, 92);
+        static readonly Color BubShadow = Color.FromArgb(150, 80, 115);
+
+        /// <summary>
+        /// 분홍 도트 말풍선. 톡 튀어나오고, 글자가 한 글자씩 나타나요.
+        /// </summary>
         void DrawBubble(Graphics g, Frame f)
         {
+            int b = Math.Max(2, fontPx / 11 * 2);           // 도트 한 칸 크기
             var size = g.MeasureString(bubble, bubbleFont, 1000, StringFormat.GenericTypographic);
-            int b = Math.Max(1, fontPx / 11);
-            int tw = (int)Math.Ceiling(size.Width) + (bubbleCoin ? fontPx + 2 * b : 0);
-            int w = Math.Min(Wn - 4, tw + 8 * b), h = fontPx + 7 * b;
+            int icon = 9 * (b / 2);                         // 하트/코인 아이콘 자리
+            int tw = (int)Math.Ceiling(size.Width);
+            int w = Math.Min(Wn - 3 * b, tw + icon + 7 * b);
+            int h = fontPx + 6 * b;
             int headX = Wn / 2 + (left ? -5 : 5) * S;
             int headTop = Hn - SW + (f.Pose == Pose.Loaf ? 10 : 4) * S;
-            int x = Math.Max(2, Math.Min(Wn - w - 2, headX - w / 2));
+            int x = Math.Max(b, Math.Min(Wn - w - 2 * b, headX - w / 2));
             int y = Math.Max(0, headTop - h - 4 * b);
-            Pixel.Box(g, new Rectangle(x, y, w, h), Color.White, Color.FromArgb(91, 74, 122), b);
-            // 말풍선 꼬리
-            using (var br = new SolidBrush(Color.FromArgb(91, 74, 122)))
+            // 톡! 튀어나오는 움직임
+            int[] pop = { 5, 3, -2, -1, 0 };
+            if (bubbleAge < pop.Length) y += pop[bubbleAge] * b / 2;
+            if (bubbleTicks < 4) y += (4 - bubbleTicks) * b / 2;
+            y = Math.Max(0, y);
+
+            using (var line = new SolidBrush(BubLine))
+            using (var fill = new SolidBrush(BubFill))
+            using (var shade = new SolidBrush(BubShade))
+            using (var shadow = new SolidBrush(BubShadow))
+            using (var white = new SolidBrush(Color.White))
             {
-                g.FillRectangle(br, headX - b, y + h - b, 3 * b, 2 * b);
-                g.FillRectangle(br, headX, y + h + b, b, 2 * b);
+                // 그림자 (오른쪽 아래로 한 칸)
+                Round(g, shadow, x + b, y + b, w, h, b);
+                // 테두리와 속
+                Round(g, line, x, y, w, h, b);
+                Round(g, fill, x + b, y + b, w - 2 * b, h - 2 * b, b);
+                // 아래쪽 분홍 그늘, 위쪽 반짝임
+                g.FillRectangle(shade, x + 2 * b, y + h - 2 * b, w - 4 * b, b);
+                g.FillRectangle(white, x + 2 * b, y + b, Math.Min(3 * b, w - 4 * b), b);
+                g.FillRectangle(white, x + 6 * b, y + b, b, b);
+
+                // 꼬리 (머리 쪽을 가리키는 계단 세모)
+                int tx = Math.Max(x + 3 * b, Math.Min(x + w - 5 * b, headX - b));
+                g.FillRectangle(fill, tx, y + h - 2 * b, 3 * b, b);       // 테두리 뚫기
+                g.FillRectangle(line, tx - b, y + h - b, b, b);
+                g.FillRectangle(fill, tx, y + h - b, 3 * b, b);
+                g.FillRectangle(line, tx + 3 * b, y + h - b, b, b);
+                g.FillRectangle(line, tx, y + h, b, b);
+                g.FillRectangle(fill, tx + b, y + h, 2 * b, b);
+                g.FillRectangle(line, tx + 3 * b, y + h, b, b);
+                g.FillRectangle(line, tx + b, y + h + b, b, b);
+                g.FillRectangle(fill, tx + 2 * b, y + h + b, b, b);
+                g.FillRectangle(line, tx + 3 * b, y + h + b, b, b);
+                g.FillRectangle(line, tx + 2 * b, y + h + 2 * b, b, b);
+                g.FillRectangle(shadow, tx + 3 * b, y + h + 2 * b, b, b);
             }
-            using (var br = new SolidBrush(Color.White)) g.FillRectangle(br, headX, y + h - b, b, b * 2);
-            int tx = x + 4 * b;
-            if (bubbleCoin)
-            {
-                DrawFx(g, Renderer.Coin, tx + fontPx / 2.0, y + h / 2.0, Math.Max(1, fontPx / 6));
-                tx += fontPx + 2 * b;
-            }
-            using (var br = new SolidBrush(Color.FromArgb(70, 52, 90)))
-                g.DrawString(bubble, bubbleFont, br, tx, y + 3 * b + 1, StringFormat.GenericTypographic);
+
+            // 아이콘: 코인이면 동전, 아니면 작은 하트 (콩닥콩닥)
+            int ix = x + 3 * b, iy = y + h / 2;
+            int isc = Math.Max(1, b / 2);
+            if (bubbleCoin) DrawFx(g, Renderer.Coin, ix + 3 * isc, iy, isc + (bubbleAge / 4 % 2));
+            else DrawFx(g, Renderer.Heart, ix + 3 * isc, iy + (bubbleAge / 5 % 2) * isc, isc);
+
+            // 한 글자씩 나타나는 글자
+            int shown = Math.Min(bubble.Length, bubbleAge + 1);
+            string text = bubble.Substring(0, shown);
+            using (var br = new SolidBrush(BubText))
+                g.DrawString(text, bubbleFont, br, ix + icon - b / 2, y + (h - fontPx) / 2 + 1, StringFormat.GenericTypographic);
+        }
+
+        /// <summary>모서리를 한 칸 깎은 사각형.</summary>
+        static void Round(Graphics g, Brush br, int x, int y, int w, int h, int b)
+        {
+            g.FillRectangle(br, x + b, y, w - 2 * b, h);
+            g.FillRectangle(br, x, y + b, w, h - 2 * b);
         }
     }
 

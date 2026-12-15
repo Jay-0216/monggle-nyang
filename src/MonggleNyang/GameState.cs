@@ -62,7 +62,7 @@ namespace MonggleNyang
         public string Difficulty = "normal";
         public bool SoundOn = true;
         public int Volume = 60;
-        public int Scale = 3;
+        public int Scale = 2;
         public bool AutoStart = true;
         public bool Asleep;
         public List<string> OwnedItems = new List<string>();
@@ -201,8 +201,6 @@ namespace MonggleNyang
         public bool Play(string toy)
         {
             if (Asleep) { Talk("쿨쿨... 자는 중이다옹", false); return false; }
-            if (Energy < 10) { Talk("너무 졸려옹...", false); return false; }
-            if (Fun >= 98) { Talk("이미 신났다옹!", false); return false; }
             double before = Fun;
             Set(Stat.Fun, Fun + (toy == "rod" ? 22 : 15));
             Set(Stat.Energy, Energy - (toy == "rod" ? 8 : 5));
@@ -359,7 +357,7 @@ namespace MonggleNyang
                     { "petName", PetName }, { "breed", Look.Breed }, { "head", Look.Head }, { "face", Look.Face }, { "neck", Look.Neck },
                     { "hunger", Hunger }, { "fun", Fun }, { "clean", Clean }, { "energy", Energy },
                     { "coins", (double)Coins }, { "difficulty", Difficulty }, { "sound", SoundOn }, { "volume", (double)Volume },
-                    { "scale", (double)Scale }, { "autoStart", AutoStart }, { "asleep", Asleep },
+                    { "scale", (double)Scale }, { "scaleV", 2.0 }, { "autoStart", AutoStart }, { "asleep", Asleep },
                     { "ownedItems", new List<object>(OwnedItems.ConvertAll(x => (object)x)) },
                     { "ownedBreeds", new List<object>(OwnedBreeds.ConvertAll(x => (object)x)) },
                     { "friends", friends },
@@ -398,7 +396,8 @@ namespace MonggleNyang
                 g.Difficulty = Json.S(o, "difficulty", "normal");
                 g.SoundOn = Json.B(o, "sound", true);
                 g.Volume = (int)Json.N(o, "volume", 60);
-                g.Scale = Math.Max(2, Math.Min(5, (int)Json.N(o, "scale", 3)));
+                // 크기 단계가 바뀌었어요 (예전 저장 파일은 새 기본 크기로)
+                g.Scale = Json.N(o, "scaleV", 1) >= 2 ? Math.Max(1, Math.Min(4, (int)Json.N(o, "scale", 2))) : 2;
                 g.AutoStart = Json.B(o, "autoStart", true);
                 g.Asleep = Json.B(o, "asleep", false);
                 g.OwnedItems = new List<string>();
